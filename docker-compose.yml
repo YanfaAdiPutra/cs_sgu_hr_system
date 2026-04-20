@@ -1,0 +1,71 @@
+version: "3.9"
+
+services:
+  # PostgreSQL 16 — replaces MySQL 8
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-serveruser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-serverpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-hr_system}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Init scripts run on first startup (alphabetical order)
+      # 00 = Serverpod internal tables; 01 = HR tables + seed data
+      - ./hr_server/migrations/20260416000000/serverpod_tables.sql:/docker-entrypoint-initdb.d/00_serverpod.sql
+      - ./hr_server/migrations/20260416000000/migration.sql:/docker-entrypoint-initdb.d/01_migration.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-serveruser} -d ${POSTGRES_DB:-hr_system}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Redis 7 — required by Serverpod for session/caching
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Serverpod Dart backend — port 8080 (API) + 8081 (Insights dashboard)
+  server:
+    build:
+      context: .
+      dockerfile: hr_server/Dockerfile
+    environment:
+      RUNMODE: ${RUNMODE:-production}
+    ports:
+      - "${SERVER_API_PORT:-8080}:8080"
+      - "${SERVER_INSIGHTS_PORT:-8081}:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Flutter Web + Nginx — builds Flutter inside Docker, serves on port 3000
+  # No Flutter SDK needed on the host — all compiled inside the container.
+  # Flutter app at localhost:3000 calls Serverpod at localhost:8080
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

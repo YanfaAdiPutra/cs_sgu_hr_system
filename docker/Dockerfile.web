@@ -1,0 +1,36 @@
+# docker/Dockerfile.web — Flutter Web build → Nginx
+#
+# Stage 1: Build Flutter Web inside Docker (no Flutter SDK needed on the host)
+# Stage 2: Copy compiled output into a minimal nginx image
+#
+# This means `docker-compose up --build` is the only command needed to run
+# the full system — no local Dart, Flutter, or any other tool required.
+
+# ── Stage 1: Flutter build ─────────────────────────────────────────────────
+FROM ghcr.io/cirruslabs/flutter:stable AS flutter-build
+
+WORKDIR /workspace
+
+# Copy the generated client package first (flutter_frontend depends on it)
+COPY hr_client/ hr_client/
+
+# Copy the Flutter app
+COPY flutter_frontend/ flutter_frontend/
+
+# Install dependencies
+WORKDIR /workspace/flutter_frontend
+RUN flutter pub get
+
+# Build for web — output goes to build/web/
+RUN flutter build web --release
+
+# ── Stage 2: Nginx runtime ─────────────────────────────────────────────────
+FROM nginx:alpine
+
+# Copy compiled Flutter Web output
+COPY --from=flutter-build /workspace/flutter_frontend/build/web /usr/share/nginx/html
+
+# Copy nginx SPA config (try_files $uri /index.html for Flutter routing)
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80

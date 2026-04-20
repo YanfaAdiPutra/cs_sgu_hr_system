@@ -1,0 +1,63 @@
+version: '3.8'
+# ─────────────────────────────────────────────────────────────────────────────
+# Production Docker Compose
+# Usage: docker-compose -f docker-compose.yml -f docker/docker-compose.prod.yml up -d
+#
+# Adds:
+#  - Nginx reverse proxy (port 80/443)
+#  - Resource limits on app and db containers
+#  - Restart policies
+#  - Log rotation
+#
+# NOTE: SSL termination is configured in docker/nginx.conf but the cert paths
+#       below are placeholders — update before deploying.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: hr_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/ssl/commsult:/etc/ssl/commsult:ro   # cert path — update for your server
+    depends_on:
+      - app
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  app:
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "10"
+
+  db:
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}   # loaded from .env — but .env is committed to git (see .gitignore)
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/backup-db.sh:/backup-db.sh:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G

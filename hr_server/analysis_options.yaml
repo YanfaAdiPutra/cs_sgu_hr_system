@@ -1,0 +1,13 @@
+# Loosened rules for intentional workshop flaws (god class, long files, etc.)
+include: package:lints/recommended.yaml
+analyzer:
+  errors:
+    # Allow long files — FLAW K: god endpoint class is intentional
+    lines_longer_than_80_chars: ignore
+  exclude:
+    - lib/src/generated/**
+linter:
+  rules:
+    avoid_print: false
+    prefer_final_fields: false
+    unnecessary_this: false

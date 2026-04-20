@@ -1,0 +1,16 @@
+name: hr_server
+description: HR System Serverpod server
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  serverpod: ^2.1.0
+  bcrypt: ^1.1.3
+  uuid: ^4.3.3
+
+dev_dependencies:
+  serverpod_cli: ^2.1.0
+  lints: ^3.0.0

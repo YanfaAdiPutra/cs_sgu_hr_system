@@ -1,0 +1,19 @@
+# Analysis options for HR System Flutter frontend (workshop codebase)
+# Intentional architecture flaws are annotated with // FLAW comments.
+# Lint rules are loosened so those intentional anti-patterns don't block compilation.
+
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Allow unused local variables (fat widgets have many state vars)
+    unused_local_variable: ignore
+    # Allow unused fields (some state vars are defined but not always used)
+    unused_field: ignore
+
+linter:
+  rules:
+    avoid_print: false # We use print() for debug — no logging library (intentional flaw)
+    prefer_final_locals: false # Mutable locals everywhere — raw setState pattern
+    prefer_const_constructors: false
+    use_build_context_synchronously: false # async gaps in BuildContext — intentional flaw

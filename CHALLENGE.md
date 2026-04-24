@@ -7,16 +7,39 @@
 
 ## Background
 
-You have inherited an internal HR & Attendance system built by a junior developer under time
-pressure. The system works — employees can log in, check in/out, submit leave, and managers can
-approve. But as the team grows and new features are requested, the codebase is becoming painful
-to maintain.
+### Phase 1 — The original system
 
-Your job is **not** to rewrite the system from scratch. Your job is to:
+A junior developer built an internal HR & Attendance system under time pressure. It works —
+employees can log in, check in/out, submit leave, and managers can approve — but it was
+written as a web-only tool targeting desktop browsers.
+
+### Phase 2 — The new requirements
+
+Two new business needs arrived at the same time:
+
+**A — Cross-platform access**
+Field staff and warehouse workers do not sit at desks. Management asked:
+_"Can our employees use this on their phones?"_
+This is why the system was rebuilt using **Flutter** — one codebase that compiles to
+web, Android, iOS, and desktop. But the migration was done in a hurry. The Flutter
+frontend is still designed as if it were a desktop web app only.
+
+**B — New features**
+Two features must be added to the existing codebase:
+
+1. **Overtime tracking** — employees log extra hours; managers approve separately from leave
+2. **Department-level reporting** — managers see reports for their own department only
+
+Both features are difficult to add cleanly because of structural problems in the current code.
+
+### Your job
+
+You are **not** rewriting from scratch. You are proposing a better design so that the system
+can be maintained by a team, extended with new features, and used on any device. For each layer:
 
 1. Explore the codebase and understand how it currently works
-2. Identify the structural problems in each layer
-3. Propose a better design for each layer
+2. Identify the structural problems
+3. Propose a better design
 4. Explain the trade-offs of your decisions
 
 ---
@@ -151,6 +174,32 @@ Read `main.dart`, `dashboard_screen.dart`, and `admin_screen.dart`, then answer:
 - What happens if an employee manually navigates to `/#/admin`?
 - How would you implement role-based routing? Sketch the guard logic.
 
+#### 2.8 — Cross-platform navigation
+
+The app was originally web-only and uses hash-based URL routing (`/#/admin`).
+Now it must also run on mobile phones where there is no browser URL bar.
+
+- What is the problem with the current routing approach on mobile?
+- How would you design navigation so the same code works on both web and mobile?
+- Flutter has Navigator 1.0 and Navigator 2.0 (Router API). Which would you choose and why?
+
+#### 2.9 — Responsive layout
+
+The current UI is designed for a desktop browser (~1200px wide). Field staff will use phones.
+
+- What breaks on a phone-sized screen with the current design?
+- How would you structure the layout layer to adapt between desktop and mobile?
+- What Flutter mechanism handles this? Show a sketch.
+
+#### 2.10 — Platform-specific storage
+
+`SharedPreferences` is used to persist data after login. On web it uses browser `localStorage`.
+On mobile it uses plain-text device storage.
+
+- What is the security risk of storing an auth token in plain-text storage?
+- What is the platform-appropriate alternative on iOS, Android, and web?
+- How does the storage strategy change when the app runs on mobile vs web?
+
 ---
 
 ## Part 3 — Database Schema
@@ -225,12 +274,13 @@ For each section produce **one of**:
 
 ### Minimum required per part
 
-| Part     | Minimum deliverable                                                                   |
-| -------- | ------------------------------------------------------------------------------------- |
-| Backend  | Layer diagram + auth design + one safe query example + transaction fix                |
-| Flutter  | State management choice with justification + repository sketch + screen decomposition |
-| Database | Index list + denormalization fix + audit table design                                 |
-| Security | Completed security checklist with your fixes                                          |
+| Part           | Minimum deliverable                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| Backend        | Layer diagram + auth design + one safe query example + transaction fix                     |
+| Flutter        | State management choice with justification + repository sketch + screen decomposition      |
+| Cross-platform | Navigation design for web + mobile + one platform-specific storage decision with reasoning |
+| Database       | Index list + denormalization fix + audit table design                                      |
+| Security       | Completed security checklist with your fixes                                               |
 
 ### Grading criteria
 
